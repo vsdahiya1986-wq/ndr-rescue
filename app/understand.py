@@ -176,7 +176,8 @@ GREETING = _rule("good (?:morning|afternoon|evening|night)|shubh (?:prabhat|sand
 def _hour_slot(text):
     """'5 pm', '6 baje', 'after 6', 'between 4 and 6', '10-12', 'before 12'. Without am or pm, 1 to 7 means pm."""
     clock = _clean(r"(am|pm|baje|bje|o'?clock|बजे|மணி)")
-    word = re.search(clock, text)
+    word = re.search(rf"\d\s*{clock}", text)  # right after a number: the "am" in "I am free" is not a time
+    until_noon = re.search(r"(?<!\d)(?:9|10|11)\s*(?:-|to|and|se)\s*(?:12|1)\s*pm", text)
     m = (re.search(r"(before|by|till|until)\s+(1[0-2]|[1-9])(?![\d/])", text)
          or re.search(r"()(?<![\d/-])(1[0-2]|[1-9])(?:[:.]\d\d)?\s*(?:am|pm)?\s*(?:-|to|and|se)\s*(?:1[0-2]|[1-9])(?![\d/-])(?!\s*(?:days?|din))", text)
          or re.search(rf"()(?<!\d)(\d{{1,2}})(?:[:.]\d\d)?\s*{clock}", text)
@@ -186,7 +187,7 @@ def _hour_slot(text):
     hour, half = int(m[2]), word[1] if word else ""
     if hour > 23:
         return None
-    if half == "pm" and hour < 12 or half not in ("am", "pm") and hour < 8:
+    if half == "pm" and hour < 12 and not until_noon or half not in ("am", "pm") and hour < 8:
         hour += 12
     if m[1] and hour > 9:  # "before 12" is the morning
         hour -= 2

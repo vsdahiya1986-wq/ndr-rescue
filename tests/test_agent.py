@@ -226,7 +226,10 @@ def test_plain_questions_get_an_answer(chat, text, answer):
 @pytest.mark.parametrize("text,date,slot", [
     ("I am free tomorrow evening", 29, "evening"), ("tomorrow after 6", 29, "evening"), ("tomorrow 10-12", 29, "morning"),
     ("tomorrow before 12", 29, "morning"), ("tomorrow between 1 and 3", 29, "afternoon"), ("tomorow evning", 29, "evening"),
-    ("2moro mrng", 29, "morning"), ("I'm not free tomorrow, come wednesday evening", 30, "evening")])
+    ("2moro mrng", 29, "morning"), ("I am free tomorrow after 6", 29, "evening"), ("I am home tomorrow at 5", 29, "evening"),
+    ("tomorrow 10 to 12 pm", 29, "morning"), ("tomorrow 9 am", 29, "morning"), ("tomorrow 4 to 6 pm", 29, "evening"),
+    ("I am busy today, tomorrow 2 o'clock", 29, "afternoon"), ("kal 11 baje", 29, "morning"), ("நாளை 5 மணி", 29, "evening"),
+    ("कल 4 बजे के बाद", 29, "evening"), ("tomorrow by 11", 29, "morning"), ("tomorrow around 1:30", 29, "afternoon"), ("I'm not free tomorrow, come wednesday evening", 30, "evening")])
 def test_ways_to_say_a_time(fake, chat, text, date, slot):
     c = chat()
     assert "discount" not in c(text)
