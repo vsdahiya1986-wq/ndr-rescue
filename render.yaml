@@ -3,7 +3,7 @@ services:
     name: ndr-rescue
     runtime: python
     region: singapore
-    plan: starter
+    plan: free            # sleeps after 15 quiet minutes; 0.5c-512mb ($7 a month) does not sleep
     buildCommand: pip install -r requirements.txt
     startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT --workers 1 --no-access-log
     healthCheckPath: /health
