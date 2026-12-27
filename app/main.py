@@ -49,7 +49,7 @@ async def log_requests(request: Request, call_next):
     started = time.monotonic()
     response = await call_next(request)
     route = getattr(request.scope.get("route"), "path", "?")  # the pattern only, so no ids and no text
-    log.info("%s %s %s %dms", request.method, route, response.status_code, (time.monotonic() - started) * 1000)
+    log.info("%s %s %s in %dms", request.method, route, response.status_code, (time.monotonic() - started) * 1000)
     return response
 
 

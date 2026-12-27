@@ -167,3 +167,14 @@ def test_brand_rules(fake, chat, monkeypatch):
     assert "👋" in c.opening()
     c("cancel it"), c("yes")
     assert fake.writes(c.awb) == [] and c.row["status"] == "needs_human"
+
+
+@pytest.mark.parametrize("text", ["This isn't mine, I never placed any order", "Nobody ordered this, wrong person",
+                                  "Ye mera nahi hai, maine order nahi kiya", "यह किसी और का पार्सल है, मैंने ऑर्डर नहीं किया",
+                                  "இது என்னுடையது இல்லை"])
+def test_never_ordered_in_other_words(fake, chat, text):
+    c = chat("CUSTOMER_REFUSED")
+    c(text)
+    assert fake.writes(c.awb) == []
+    c("yes")
+    assert fake.writes(c.awb) == ["rto"]
