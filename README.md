@@ -25,7 +25,7 @@ A TMS sandbox key: `curl -X POST https://d2fx6o52qv8n2b.cloudfront.net/v1/sandbo
 ```
 pytest                                         all tests, with a fake TMS that breaks and loses replies
 python evals/run_eval.py rules                 300 sample chats
-python evals/live_check.py https://your-app    28 full chats through the eval hooks, checked in the real TMS
+python evals/live_check.py https://your-app    31 full chats through the eval hooks, checked in the real TMS
 ```
 
 ## Deploy
