@@ -3,8 +3,10 @@ import hashlib
 import hmac
 import logging
 import re
+import secrets
 import time
 from contextlib import asynccontextmanager
+from typing import Literal
 from uuid import UUID
 
 from fastapi import Depends, FastAPI, HTTPException, Request, Response
@@ -291,14 +293,25 @@ def ops_metrics(source: str = ""):
 
 
 class TestNdr(BaseModel):
-    reason_code: str
-    language: str | None = None
+    reason_code: Literal["CUSTOMER_NOT_REACHABLE", "ADDRESS_ISSUE", "FUTURE_DELIVERY_REQUESTED", "COD_NOT_READY", "CUSTOMER_REFUSED"]
+    language: Literal["en", "hinglish", "hi", "ta"] | None = None
 
 
 @app.post("/api/ops/test-ndr", dependencies=ops)
 def ops_test_ndr(body: TestNdr):
-    """Make a real test NDR in the TMS sandbox and open its chat."""
-    tms = Tms(config.TMS_API_KEY)
-    made = tms.call("POST", "/v1/sandbox/ndr", {**body.model_dump(), "customer_name": "Test Customer"})
-    conv = agent.start(made, config.TMS_API_KEY, "test")
+    """Make a real test NDR in the TMS sandbox and start its chat."""
+    try:
+        ndr = Tms(config.TMS_API_KEY).call("POST", "/v1/sandbox/ndr", {**body.model_dump(), "customer_name": "Test Customer"})
+    except TmsDown:
+        raise HTTPException(503, "The TMS is not answering right now. Please try again in a minute.")
+    # The sandbox gives every test parcel the same phone. With our own number, a STOP in one test does not silence the next.
+    phone = f"90000{secrets.randbelow(100000):05d}"
+    ndr["customer"]["phone"] = phone
+    conv = agent.start(ndr, config.TMS_API_KEY, "test")
+    with agent.lock(conv["id"]):
+        conv = agent.get(conv["id"])
+        if conv["phone"] != phone:  # the webhook was faster than this request
+            agent.update(conv, phone=phone, source="test", status="active")
+            if not conv["first_message_at"]:
+                agent.greet(conv)
     return {"id": str(conv["id"])}

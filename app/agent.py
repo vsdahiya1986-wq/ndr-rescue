@@ -71,15 +71,20 @@ def start(ndr, api_key, source):
         update(conv, status="opted_out")
         event(conv["id"], "not_contacted", "", "this phone number said STOP before")
         return conv
-    v = values(conv)
+    greet(conv)
+    return conv
+
+
+def greet(conv):
+    """The first message: one opening per failure reason."""
+    v, lang = values(conv), conv["lang"]
     reason = conv["reason"] if conv["reason"] in ("ADDRESS_ISSUE", "COD_NOT_READY", "CUSTOMER_REFUSED",
                                                   "FUTURE_DELIVERY_REQUESTED") else "CUSTOMER_NOT_REACHABLE"
     tone = config.brand_config(conv["brand"])["tone"]
     text = "\n".join([say(f"hello_{tone}", lang, **v), say(reason, lang, **v), say("footer", lang)])
     send_message(conv, text)
     event(conv["id"], "contacted", lang, f"opening for {reason}, " + (
-        "language on file" if customer.get("preferred_language") else "no language on file, so English first"))
-    return conv
+        "language on file" if conv["ndr"]["customer"].get("preferred_language") else "no language on file, so English first"))
 
 
 def values(conv):

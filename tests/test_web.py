@@ -127,3 +127,15 @@ def test_own_tms_key_is_made_only_once(fake):
     made = []
     create = lambda: made.append(1) or f"key-{len(made)}"
     assert db.own_tms_key(create) == db.own_tms_key(create) == "key-1"
+
+
+def test_a_stop_in_one_test_chat_does_not_silence_the_next(ops, fake, monkeypatch):
+    count = iter(range(9))
+    make = lambda self, *a, **k: fake.add(f"TEST{next(count)}", phone="9167021521")
+    monkeypatch.setattr(tms.Tms, "call", lambda self, method, path, *a, **k: make(self) if path == "/v1/sandbox/ndr"
+                        else {"opted_out": True, "timeline": []})
+    first = ops.post("/api/ops/test-ndr", json={"reason_code": "ADDRESS_ISSUE", "language": "ta"}).json()["id"]
+    ops.post(f"/api/chat/{first}", json={"text": "STOP"})
+    second = ops.post("/api/ops/test-ndr", json={"reason_code": "COD_NOT_READY", "language": None}).json()["id"]
+    assert len(ops.get(f"/api/chat/{second}").json()["messages"]) == 1
+    assert ops.post("/api/ops/test-ndr", json={"reason_code": "WRONG"}).status_code == 422
