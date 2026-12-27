@@ -3,6 +3,7 @@
 The draft holds what the customer asked for. next_step() asks for what is missing, then asks to
 confirm. Only a clear yes to that question runs commit(), which writes to the TMS.
 """
+import re
 import threading
 from collections import defaultdict
 from datetime import date, timedelta
@@ -10,7 +11,7 @@ from datetime import date, timedelta
 from . import address, config, db, writes
 from .replies import nice_date, say
 from .tms import Tms, TmsDown
-from .understand import SLOTS, WEEKDAYS, understand
+from .understand import LANGUAGES, SLOTS, WEEKDAYS, asked_language, can_answer, is_question, keywords, understand
 from .writes import event
 
 SLOT_END_HOUR = {"morning": 12, "afternoon": 16, "evening": 20}
@@ -90,7 +91,8 @@ def greet(conv):
 def values(conv):
     ndr = conv["ndr"]
     return {"name": (ndr["customer"].get("name") or "").split(" ")[0], "brand": conv["brand"],
-            "item": (ndr.get("items") or [{}])[0].get("name") or "parcel", "amount": ndr.get("cod_amount")}
+            "item": (ndr.get("items") or [{}])[0].get("name") or "parcel", "amount": ndr.get("cod_amount"),
+            "awb": conv["awb"]}
 
 
 # ---------- dates ----------
@@ -115,7 +117,8 @@ def resolve_day(day, today):
 def check_date(day, slot, now):
     """Return (date to use or None, note key or None)."""
     today = now.date()
-    if day is None or day < today or day > today + timedelta(3):
+    next_sunday = day and day.weekday() == 6 and today <= day <= today + timedelta(6)
+    if day is None or day < today or day > today + timedelta(3) and not next_sunday:
         return None, "bad_date"
     near = min(open_days(today), key=lambda d: (abs((d - day).days), d < day))
     if day.weekday() == 6:
@@ -174,16 +177,21 @@ class Turn:
     # the decision
     def run(self):
         conv, asked = self.conv, self.draft.pop("asked", None)
-        parts, safe_text = address.parse(self.text, asked)
-        # while we wait for a piece of the address, a short text may BE that piece: never show it to the AI
-        facts = understand(self.text, safe_text, self.topic(asked), conv["ndr"]["customer"].get("name") or "",
-                           use_ai=not (asked and safe_text == "[ADDRESS]"))
+        opening = conv["reason"] == "ADDRESS_ISSUE" and "address" not in self.draft and "address" not in self.written()
+        parts, safe_text = self.read_address(asked or ("line1" if opening else None))
+        self.fill_number(asked)
+        # when we have just asked for a piece of the address, the text may BE that piece: never show it to the AI
+        facts = understand(self.text if not self.number else self.number, self.number or safe_text, self.topic(asked), conv["ndr"]["customer"].get("name") or "",
+                           use_ai=not asked and safe_text != "[ADDRESS]")
         intents = set(facts["intents"])
         if parts:
             intents.add("address")
         allowed = config.brand_config(conv["brand"])["languages"]
         lang = facts["language"] if facts["language"] in allowed else conv["lang"]
-        update(conv, lang=lang, ai_inr=float(conv["ai_inr"]) + facts["cost"])
+        wanted = asked_language(self.text)
+        if conv["lang_chosen"] and wanted not in LANGUAGES and self.text.isascii():
+            lang = conv["lang"]  # "tamil", then "tomorrow evening": keep answering in Tamil
+        update(conv, lang=lang, lang_chosen=conv["lang_chosen"] or wanted in allowed, ai_inr=float(conv["ai_inr"]) + facts["cost"])
         self.why("understood", ", ".join(sorted(intents)) + "".join(
             f", {k}={facts[k]}" for k in ("day", "slot") if facts[k]), f"read by {facts['source']}, language {lang}")
 
@@ -194,11 +202,13 @@ class Turn:
             return []
         if conv["status"] == "saving":
             self.notes.append(self.t("still_saving"))
-            return self.to_human("new message while the last write is not saved yet") if intents - {
-                "confirm", "question", "other", "off_topic"} else self.reply()
+            return self.to_human("new message while the last write is not saved yet") if intents & {
+                "reschedule", "address", "pay_online", "refuse", "human", "deny", "problem", "abuse"} and not is_question(self.text) else self.reply()
         if conv["status"] == "needs_human" and conv["outcome"] == "no_reply":
             update(conv, status="active", outcome=None)
 
+        if "problem" in intents:
+            return self.to_human("already delivered, damaged, wrong number or a complaint: only a person can solve it")
         wants = intents & {"reschedule", "address", "pay_online", "refuse", "human"}
         if facts["day"] or facts["slot"]:
             wants.add("reschedule")
@@ -215,29 +225,67 @@ class Turn:
             self.notes.append(self.t("no_offers"))
             wants &= {"address", "pay_online"} | ({"reschedule"} if facts["day"] or facts["slot"] else set())
 
+        self.answer(intents, wanted)
         before = {k: v for k, v in self.draft.items()}
         if handoff := self.apply(wants, facts, parts, "confirm" in intents):
             return handoff
         changed = self.draft != before
         if conv["confirming"] and not changed and not self.notes:
-            if "confirm" in intents and "deny" not in intents:
+            if "confirm" in intents and "deny" not in intents and not is_question(self.text):
                 return self.commit()
             if "deny" in intents:
                 self.draft.pop("rto", None)
                 self.draft.pop("prepaid", None)
                 self.why("not_confirmed", "", "the customer said no, so nothing was written")
                 return self.reply(self.t("what_change"))
-        if not wants and not changed and "discount" not in intents:
+        if not wants and not changed and not self.notes:
             if "off_topic" in intents:
                 self.notes.append(self.t("only_delivery"))
                 self.why("steered_back", "", "not about the delivery")
-            elif "question" in intents:
-                self.notes.append(self.t("about_parcel"))
-            elif not self.draft and not (intents & {"confirm", "deny"}) and not self.written():
+            elif intents == {"other"} and (self.draft or not self.written()):
                 self.notes.append(self.t("not_clear"))
         if not self.draft and not self.notes and self.written() and not wants:
             return self.reply(self.t("thanks"))
         return self.next_step()
+
+    def read_address(self, asked):
+        """parse() may use our last question as a hint, but 'what', 'no' or 'tomorrow' is not a landmark."""
+        parts, safe_text = address.parse(self.text)
+        if parts or not asked:
+            return parts, safe_text
+        said = set(keywords(self.text)["intents"])
+        if asked == "landmark" and (said == {"deny"} or re.search(r"\b(?:no|nahi|without|any|koi) (?:\w+ )?landmark", self.text, re.I)):
+            return {"landmark": "none"}, "[ADDRESS]"
+        return address.parse(self.text, asked) if said <= {"other", "off_topic"} else ({}, self.text)
+
+    def fill_number(self, asked):
+        """A bare number answers our last question: '7' is an hour, '29' is a date."""
+        slot, n = self.draft.get("slot"), address.ascii_digits(self.text).strip(" .")
+        self.number = ""
+        if slot and not asked and not self.conv["confirming"] and n.isdigit() and 0 < int(n) < 32:
+            if slot.get("date") and int(n) < 24:
+                self.number = f"{n} o'clock"
+            elif slot.get("slot") and not slot.get("date"):
+                self.number = f"{n}th"
+
+    def answer(self, intents, wanted):
+        """Short answers to small talk and plain questions, placed before our next question."""
+        booked = self.written().get("reattempt")
+        if "language" in intents:
+            self.notes.append(self.t("lang_ok" if self.conv["lang"] == wanted else "lang_no"))
+        elif "greeting" in intents or "who" in intents:
+            self.notes.append(self.t("hello_" + config.brand_config(self.conv["brand"])["tone"]))
+        elif "thanks" in intents:
+            self.notes.append(self.t("welcome"))
+        elif "amount" in intents:
+            self.notes.append(self.t("amount_is"))
+        elif "special" in intents:
+            self.notes.append(self.t("no_special"))
+        elif "question" in intents and not intents & {"reschedule", "address", "pay_online", "refuse", "discount"}:
+            if booked:
+                self.notes.append(self.t("already_booked", date=self.day(date.fromisoformat(booked["date"])), slot=self.t(booked["slot"])))
+            else:
+                self.notes.append(self.t("about_parcel" if can_answer(self.text) else "dont_know"))
 
     def topic(self, asked):
         """Tells the AI what our last message was about."""
@@ -345,7 +393,9 @@ class Turn:
             return self.reply(self.t("confirm", parts=self.summary(draft)), confirming=True)
         if self.written():
             return self.reply()
-        return self.reply(self.t("ask_time"))
+        if self.conv["reason"] == "ADDRESS_ISSUE":  # ask the question of the opening again
+            return self.reply(self.t("ask_address", missing=", ".join(self.t(m) for m in ("line1", "landmark", "pincode"))))
+        return self.reply(self.t({"COD_NOT_READY": "ask_pay", "CUSTOMER_REFUSED": "ask_again"}.get(self.conv["reason"], "ask_time")))
 
     def check_pincode(self, a):
         try:

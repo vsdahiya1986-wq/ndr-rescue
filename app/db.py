@@ -22,6 +22,7 @@ CREATE TABLE IF NOT EXISTS conversations (
   ndr jsonb NOT NULL, phone text, source text NOT NULL,
   lang text NOT NULL DEFAULT 'en',
   status text NOT NULL DEFAULT 'active',   -- active, resolved, needs_human, closed, opted_out
+  lang_chosen boolean NOT NULL DEFAULT false,  -- the customer asked for this language, so we keep it
   human boolean NOT NULL DEFAULT false,    -- true = a person took over, the bot is silent
   confirming boolean NOT NULL DEFAULT false,
   draft jsonb NOT NULL DEFAULT '{}',       -- what the customer asked for, not written yet
@@ -32,6 +33,7 @@ CREATE TABLE IF NOT EXISTS conversations (
   reminded_at timestamptz, customer_replied boolean NOT NULL DEFAULT false,
   resolved_at timestamptz,
   UNIQUE (account_id, ndr_id));
+ALTER TABLE conversations ADD COLUMN IF NOT EXISTS lang_chosen boolean NOT NULL DEFAULT false;
 
 CREATE TABLE IF NOT EXISTS messages (
   id bigserial PRIMARY KEY, conversation_id uuid NOT NULL REFERENCES conversations(id),

@@ -139,3 +139,21 @@ def test_a_stop_in_one_test_chat_does_not_silence_the_next(ops, fake, monkeypatc
     second = ops.post("/api/ops/test-ndr", json={"reason_code": "COD_NOT_READY", "language": None}).json()["id"]
     assert len(ops.get(f"/api/chat/{second}").json()["messages"]) == 1
     assert ops.post("/api/ops/test-ndr", json={"reason_code": "WRONG"}).status_code == 422
+
+
+def test_strange_input_never_crashes_the_server(ops, chat):
+    c = chat()
+    for text in ("a\x00b", "\\ud83d", "<script>alert(1)</script>", "'; DROP TABLE messages; --", "9" * 2000, "👍" * 500, "\n\n", "%s {name} \\1"):
+        raw = '{"text": "%s"}' % text if text == "\\ud83d" else __import__("json").dumps({"text": text})
+        for url in (f"/api/chat/{c.id}", f"/api/eval/conversations/{c.id}/messages"):
+            assert ops.post(url, content=raw, headers={"Content-Type": "application/json"}).status_code in (200, 422), text
+    for body in ({}, {"text": None}, {"text": 5}, {"text": "x" * 2001}, []):
+        assert ops.post(f"/api/chat/{c.id}", json=body).status_code == 422
+    assert ops.post("/api/eval/conversations", json={"awb": "AWB1", "tms_api_key": "bad key\nX: 1"}).status_code == 422
+    assert ops.post("/api/eval/conversations", json={"awb": "../x", "tms_api_key": "eval-key"}).status_code == 422
+    assert ops.get("/api/ops/conversations", params={"q": "\x00"}).status_code == 200
+    assert ops.get("/api/ops/conversations", params={"q": "%"}).json()["total"] == 0
+    assert ops.get("/api/ops/conversations", params={"page": 10 ** 30}).status_code == 422
+    assert ops.get("/api/chat/not-an-id").status_code == 422
+    for cookie in ("x", "9999999999.bad", "99999999999999999999999.a"):
+        assert ops.get("/api/ops/metrics", headers={"Cookie": f"session={cookie}"}, cookies=None).status_code in (200, 401)

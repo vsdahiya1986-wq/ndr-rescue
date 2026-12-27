@@ -6,12 +6,12 @@ import re
 import secrets
 import time
 from contextlib import asynccontextmanager
-from typing import Literal
+from typing import Annotated, Literal
 from uuid import UUID
 
-from fastapi import Depends, FastAPI, HTTPException, Request, Response
+from fastapi import Depends, FastAPI, HTTPException, Query, Request, Response
 from fastapi.responses import FileResponse, RedirectResponse
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, BeforeValidator, Field
 
 from . import agent, config, db, worker, writes
 from .tms import Tms, TmsDown, TmsRejected, new_sandbox_key
@@ -61,15 +61,23 @@ def health():
     return {"ok": True}
 
 
+def clean_text(value):
+    """Postgres cannot store a zero byte or half an emoji, so we drop them."""
+    return re.sub("[\x00\ud800-\udfff]", "", value) if isinstance(value, str) else value
+
+
+Clean = Annotated[str, BeforeValidator(clean_text)]
+
+
 class Text(BaseModel):
-    text: str = Field(max_length=2000)
+    text: Clean = Field(max_length=2000)
 
 
 # ---------- automated test hooks ----------
 
 class EvalStart(BaseModel):
     awb: str = Field(pattern=r"^[A-Za-z0-9_-]{3,60}$")
-    tms_api_key: str = Field(min_length=5, max_length=200)
+    tms_api_key: str = Field(min_length=5, max_length=200, pattern=r"^[!-~]+$")
 
 
 def eval_enabled():
@@ -163,12 +171,13 @@ def sign(expires):
 def ops_only(request: Request):
     cookie = request.cookies.get("session", "")
     expires = cookie.split(".")[0]
-    if not (expires.isdigit() and int(expires) > time.time() and hmac.compare_digest(cookie, sign(int(expires)))):
+    if not (re.fullmatch(r"[0-9]{1,12}", expires) and int(expires) > time.time()
+            and hmac.compare_digest(cookie.encode(errors="replace"), sign(int(expires)).encode())):
         raise HTTPException(401, "Please log in")
 
 
 class Login(BaseModel):
-    password: str = Field(max_length=200)
+    password: Clean = Field(max_length=200)
 
 
 @app.get("/")
@@ -205,17 +214,18 @@ ops = [Depends(ops_only)]
 
 
 @app.get("/api/ops/conversations", dependencies=ops)
-def ops_list(status: str = "", reason: str = "", brand: str = "", source: str = "", q: str = "", page: int = 1):
+def ops_list(status: str = "", reason: str = "", brand: str = "", source: str = "",
+             q: str = Query("", max_length=60), page: int = Query(1, ge=1, le=100000)):
     where, params = ["true"], []
     for column, value in (("status", status), ("reason", reason), ("brand", brand), ("source", source)):
-        if value:
+        if value := clean_text(value):
             where.append(f"c.{column}=%s")
             params.append(value)
     if status == "replied":
         where[1], params[0] = "c.customer_replied=%s", True
-    if q:
+    if q := clean_text(q).strip():
         where.append("c.awb ILIKE %s")
-        params.append(f"%{q}%")
+        params.append("%" + re.sub(r"([\\%_])", r"\\\1", q) + "%")
     where = " AND ".join(where)
     total = db.one(f"SELECT count(*) AS n FROM conversations c WHERE {where}", *params)["n"]
     items = db.rows(
@@ -224,7 +234,7 @@ def ops_list(status: str = "", reason: str = "", brand: str = "", source: str = 
             (SELECT text FROM messages m WHERE m.conversation_id=c.id ORDER BY m.id DESC LIMIT 1) AS last_text
             FROM conversations c WHERE {where}
             ORDER BY (c.status='needs_human' AND c.customer_replied) DESC, c.customer_replied DESC,
-            c.last_message_at DESC NULLS LAST LIMIT 50 OFFSET %s""", *params, (max(page, 1) - 1) * 50)
+            c.last_message_at DESC NULLS LAST LIMIT 50 OFFSET %s""", *params, (page - 1) * 50)
     return {"total": total, "items": items}
 
 

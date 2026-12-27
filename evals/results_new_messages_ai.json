@@ -8,7 +8,7 @@
    "yes that's fine"
   ],
   "problems": [],
-  "ai_inr": 0.044574,
+  "ai_inr": 0.048374,
   "ai_reads": 2,
   "reads": 2,
   "bot_messages": 3
@@ -36,7 +36,7 @@
    "yes that's fine"
   ],
   "problems": [],
-  "ai_inr": 0.0393965,
+  "ai_inr": 0.042009,
   "ai_reads": 2,
   "reads": 2,
   "bot_messages": 3
@@ -50,7 +50,7 @@
    "yes that's fine"
   ],
   "problems": [],
-  "ai_inr": 0.0446975,
+  "ai_inr": 0.043985,
   "ai_reads": 2,
   "reads": 2,
   "bot_messages": 3
@@ -64,7 +64,7 @@
    "yes that's fine"
   ],
   "problems": [],
-  "ai_inr": 0.040603,
+  "ai_inr": 0.039178,
   "ai_reads": 2,
   "reads": 2,
   "bot_messages": 3
@@ -78,7 +78,7 @@
    "yes that's fine"
   ],
   "problems": [],
-  "ai_inr": 0.0395105,
+  "ai_inr": 0.042123,
   "ai_reads": 2,
   "reads": 2,
   "bot_messages": 3
@@ -92,8 +92,8 @@
    "yes that's fine"
   ],
   "problems": [],
-  "ai_inr": 0.023826,
-  "ai_reads": 1,
+  "ai_inr": 0.0,
+  "ai_reads": 0,
   "reads": 1,
   "bot_messages": 2
  },
@@ -106,7 +106,7 @@
    "yes that's fine"
   ],
   "problems": [],
-  "ai_inr": 0.04503,
+  "ai_inr": 0.03838,
   "ai_reads": 2,
   "reads": 2,
   "bot_messages": 3
@@ -120,7 +120,7 @@
    "yes that's fine"
   ],
   "problems": [],
-  "ai_inr": 0.0438425,
+  "ai_inr": 0.0395675,
   "ai_reads": 2,
   "reads": 2,
   "bot_messages": 3
@@ -134,7 +134,7 @@
    "yes that's fine"
   ],
   "problems": [],
-  "ai_inr": 0.0400995,
+  "ai_inr": 0.049837,
   "ai_reads": 2,
   "reads": 2,
   "bot_messages": 3
@@ -148,7 +148,7 @@
    "haan bhai pakka"
   ],
   "problems": [],
-  "ai_inr": 0.0214795,
+  "ai_inr": 0.0271795,
   "ai_reads": 1,
   "reads": 2,
   "bot_messages": 3
@@ -162,7 +162,7 @@
    "haan bhai pakka"
   ],
   "problems": [],
-  "ai_inr": 0.023294,
+  "ai_inr": 0.0273315,
   "ai_reads": 1,
   "reads": 2,
   "bot_messages": 3
@@ -176,8 +176,8 @@
    "haan bhai pakka"
   ],
   "problems": [],
-  "ai_inr": 0.0183825,
-  "ai_reads": 1,
+  "ai_inr": 0.0,
+  "ai_reads": 0,
   "reads": 2,
   "bot_messages": 3
  },
@@ -190,7 +190,7 @@
    "haan bhai pakka"
   ],
   "problems": [],
-  "ai_inr": 0.025669,
+  "ai_inr": 0.0259065,
   "ai_reads": 1,
   "reads": 2,
   "bot_messages": 3
@@ -260,7 +260,7 @@
    "haan bhai pakka"
   ],
   "problems": [],
-  "ai_inr": 0.0203015,
+  "ai_inr": 0.020539,
   "ai_reads": 1,
   "reads": 2,
   "bot_messages": 3
@@ -274,7 +274,7 @@
    "haan bhai pakka"
   ],
   "problems": [],
-  "ai_inr": 0.0207765,
+  "ai_inr": 0.0269515,
   "ai_reads": 1,
   "reads": 2,
   "bot_messages": 3
@@ -288,7 +288,7 @@
    "जी हाँ"
   ],
   "problems": [],
-  "ai_inr": 0.022876,
+  "ai_inr": 0.0269135,
   "ai_reads": 1,
   "reads": 2,
   "bot_messages": 3
@@ -316,8 +316,8 @@
    "जी हाँ"
   ],
   "problems": [],
-  "ai_inr": 0.01957,
-  "ai_reads": 1,
+  "ai_inr": 0.0,
+  "ai_reads": 0,
   "reads": 2,
   "bot_messages": 3
  },
@@ -358,8 +358,8 @@
    "जी हाँ"
   ],
   "problems": [],
-  "ai_inr": 0.020425,
-  "ai_reads": 1,
+  "ai_inr": 0.0,
+  "ai_reads": 0,
   "reads": 2,
   "bot_messages": 3
  },
@@ -400,8 +400,8 @@
    "जी हाँ"
   ],
   "problems": [],
-  "ai_inr": 0.020273,
-  "ai_reads": 1,
+  "ai_inr": 0.0,
+  "ai_reads": 0,
   "reads": 2,
   "bot_messages": 3
  },
@@ -414,8 +414,8 @@
    "जी हाँ"
   ],
   "problems": [],
-  "ai_inr": 0.0270085,
-  "ai_reads": 1,
+  "ai_inr": 0.0,
+  "ai_reads": 0,
   "reads": 2,
   "bot_messages": 3
  },
@@ -428,8 +428,8 @@
    "ஆமா சரி"
   ],
   "problems": [],
-  "ai_inr": 0.026828,
-  "ai_reads": 1,
+  "ai_inr": 0.0,
+  "ai_reads": 0,
   "reads": 2,
   "bot_messages": 3
  },
@@ -442,8 +442,8 @@
    "ஆமா சரி"
   ],
   "problems": [],
-  "ai_inr": 0.0268565,
-  "ai_reads": 1,
+  "ai_inr": 0.0,
+  "ai_reads": 0,
   "reads": 2,
   "bot_messages": 3
  },
@@ -456,8 +456,8 @@
    "ஆமா சரி"
   ],
   "problems": [],
-  "ai_inr": 0.01957,
-  "ai_reads": 1,
+  "ai_inr": 0.0,
+  "ai_reads": 0,
   "reads": 2,
   "bot_messages": 3
  },
@@ -470,8 +470,8 @@
    "ஆமா சரி"
   ],
   "problems": [],
-  "ai_inr": 0.021128,
-  "ai_reads": 1,
+  "ai_inr": 0.0,
+  "ai_reads": 0,
   "reads": 2,
   "bot_messages": 3
  },
@@ -484,8 +484,8 @@
    "ஆமா சரி"
   ],
   "problems": [],
-  "ai_inr": 0.020064,
-  "ai_reads": 1,
+  "ai_inr": 0.0,
+  "ai_reads": 0,
   "reads": 2,
   "bot_messages": 3
  },
@@ -498,8 +498,8 @@
    "ஆமா சரி"
   ],
   "problems": [],
-  "ai_inr": 0.0197695,
-  "ai_reads": 1,
+  "ai_inr": 0.0,
+  "ai_reads": 0,
   "reads": 2,
   "bot_messages": 3
  },
@@ -526,8 +526,8 @@
    "ஆமா சரி"
   ],
   "problems": [],
-  "ai_inr": 0.0199975,
-  "ai_reads": 1,
+  "ai_inr": 0.0,
+  "ai_reads": 0,
   "reads": 2,
   "bot_messages": 3
  },
@@ -540,8 +540,8 @@
    "ஆமா சரி"
   ],
   "problems": [],
-  "ai_inr": 0.020273,
-  "ai_reads": 1,
+  "ai_inr": 0.0,
+  "ai_reads": 0,
   "reads": 2,
   "bot_messages": 3
  },
@@ -554,8 +554,8 @@
    "ஆமா சரி"
   ],
   "problems": [],
-  "ai_inr": 0.026942,
-  "ai_reads": 1,
+  "ai_inr": 0.0,
+  "ai_reads": 0,
   "reads": 2,
   "bot_messages": 3
  }

@@ -125,7 +125,7 @@ def parse(text, asked=None):
     line = ", ".join(house)
     if asked == "landmark" and line and not landmark and not pin and not bad_pin:
         parts["landmark"] = line
-    elif re.search(r"\d", line) or (asked == "line1" and len(line) > 2):
+    elif re.search(r"\d", line) or (asked == "line1" and is_place):
         parts["line1"] = line
     elif line and (pin or bad_pin or landmark):
         parts["area"] = line  # street without a house number: we still have to ask

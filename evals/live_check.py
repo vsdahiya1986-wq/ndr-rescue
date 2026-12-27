@@ -56,6 +56,9 @@ CASES = [  # name, reason, language on file, customer messages, what the TMS mus
     ("off-topic / hinglish", "CUSTOMER_NOT_REACHABLE", "hinglish", ["Bhai aaj mausam kaisa hai?"], NOTHING),
     ("not free tomorrow", "CUSTOMER_NOT_REACHABLE", "en", ["I won't be home tomorrow", "yes"], NOTHING),
     ("Sunday", "CUSTOMER_NOT_REACHABLE", "en", [sunday_text, "yes"], VISIT(sunday or 0, "evening")),
+    ("small talk / hi, tamil, 7", "CUSTOMER_NOT_REACHABLE", "en", ["hi", "tamil", "who are you", "day after tomorrow", "7", "how much?", "👍"], VISIT(2, "evening")),
+    ("small talk / in an address chat", "ADDRESS_ISSUE", "en", ["hi", "12 MG Road", "what", "thanks", "near SBI", "560038", "is it done", "ok"], ADDR("12 MG Road", "SBI", "560038")),
+    ("courier did not call", "CUSTOMER_NOT_REACHABLE", "hinglish", ["courier wale ne phone hi nahi kiya", "haan"], NOTHING),
     ("second booking", "CUSTOMER_NOT_REACHABLE", "en", ["Day after tomorrow evening", "yes", "Make it tomorrow morning instead", "yes"], VISIT(2, "evening")),
 ]
 
