@@ -280,13 +280,11 @@ def ops_metrics(source: str = ""):
         percentile_cont(0.5) WITHIN GROUP (ORDER BY extract(epoch FROM first_message_at - created_at) / 60)
           AS first_message_minutes,
         COALESCE(sum(ai_inr), 0) AS ai_inr FROM conversations WHERE %s='' OR source=%s""", source, source)
-    sent = db.one("SELECT count(*) AS n FROM messages m JOIN conversations c ON c.id=m.conversation_id "
-                  "WHERE m.sender<>'customer' AND c.customer_replied AND (%s='' OR c.source=%s)", source, source)["n"]
     all_sent = db.one("SELECT count(*) AS n FROM messages m JOIN conversations c ON c.id=m.conversation_id "
                       "WHERE m.sender<>'customer' AND (%s='' OR c.source=%s)", source, source)["n"]
     pending = db.one("SELECT count(*) AS n FROM writes WHERE status='pending'")["n"]
     cost = float(m["ai_inr"]) + all_sent * config.WHATSAPP_INR
-    return {**m, "pending_writes": pending, "messages_sent": all_sent, "messages_in_answered_chats": sent, "cost_inr": cost,
+    return {**m, "pending_writes": pending, "messages_sent": all_sent, "cost_inr": cost,
             "rescued_pct": 100 * m["rescued"] / m["replied"] if m["replied"] else None,
             "cost_per_rescue": cost / m["rescued"] if m["rescued"] else None}
 

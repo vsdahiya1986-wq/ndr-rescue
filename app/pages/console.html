@@ -70,7 +70,7 @@ async function metrics() {
   const m = await api("/api/ops/metrics?source=" + $("source").value), n = (x, d = 0) => x == null ? "–" : Number(x).toLocaleString("en-IN", {maximumFractionDigits: d});
   const tiles = [["Contacted", n(m.contacted) + " / " + n(m.total)], ["Replied", n(m.replied)], ["Resolved", n(m.resolved)],
     ["Rescued, of those who replied", m.rescued_pct == null ? "–" : n(m.rescued) + " (" + n(m.rescued_pct) + "%)"], ["Returned (RTO)", n(m.returned)],
-    ["Median time to resolve", m.median_minutes == null ? "–" : n(m.median_minutes, 1) + " min"], ["Needs a person", n(m.needs_human)],
+    ["Median time to resolve", m.median_minutes == null ? "–" : n(m.median_minutes, 1) + " min"], ["Median time to first message", m.first_message_minutes == null ? "–" : n(m.first_message_minutes, 1) + " min"], ["Needs a person", n(m.needs_human)],
     ["Waiting for TMS", n(m.pending_writes)], ["Cost per rescue, all messages", m.cost_per_rescue == null ? "–" : "₹" + n(m.cost_per_rescue, 2)]];
   $("metrics").replaceChildren(...tiles.map(([k, v]) => el("div", "", null, el("b", "", v), el("span", "", k))));
 }
