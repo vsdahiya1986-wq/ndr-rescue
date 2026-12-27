@@ -88,6 +88,10 @@ def parse(text, asked=None):
     house, landmark, talk = [], None, []
     pieces = re.split(r"[,;\n।|]+|(?<!\bno)(?<!\brd)(?<!\bst)(?<!\b\w)(?<!\bopp)[.!?]+(?:\s+|$)", rest, flags=re.I)
     for piece in filter(None, (p.strip() for p in pieces)):
+        label, colon, value = piece.partition(":")
+        if colon and value.strip() and not re.search(r"\d", label) and not PLACE.search(label) \
+                and not LANDMARK_BEFORE.search(piece):
+            piece = value.strip()  # "New one: 45, Lake View Road"
         place = PLACE.search(piece) or (re.search(r"\d", piece) and not re.search(
             r"\b\d{1,2}\s*(?:am|pm|baje|o'?clock|days?|din)\b|बजे|दिन|மணி|நாள்", piece, re.I))
         words = _words(piece)

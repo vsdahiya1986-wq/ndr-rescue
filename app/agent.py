@@ -275,7 +275,8 @@ class Turn:
             if new.get("bad_pincode"):
                 self.notes.append(self.t("bad_pincode", pin=new.pop("bad_pincode")))
                 new.pop("pincode", None)
-        if "reschedule" in wants and (facts["day"] or facts["slot"] or "address" not in wants):
+        # "send me the UPI link" or a new address alone is not a request for a visit
+        if "reschedule" in wants and (facts["day"] or facts["slot"] or not wants & {"address", "pay_online"}):
             if self.conv["confirming"] and not said_yes and "pay_online" not in wants:
                 draft.pop("prepaid", None)  # "I'll pay cash tomorrow" replaces the online offer
             return self.apply_time(facts, done.get("reattempt"))

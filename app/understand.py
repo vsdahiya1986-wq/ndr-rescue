@@ -73,7 +73,9 @@ INDIC = "\u0900-\u0963\u0971-\u097f\u0b80-\u0bff"
 
 
 def _rule(latin="", hindi="", tamil=""):
-    """Whole words for English/Hinglish and Hindi. Tamil adds endings to words, so only the start must match."""
+    """Whole words for English/Hinglish and Hindi. Tamil adds endings to words, so only the start must match.
+
+    _clean() makes the patterns lowercase, so never use \\S or \\W inside one."""
     parts = []
     if latin:
         parts.append(rf"\b(?:{latin})\b")
@@ -99,8 +101,8 @@ DAYS = [  # order matters: longer phrases first
     ("sunday", _rule("sunday|sun|ravivaa?r|raviwaa?r|itvaa?r|itwaa?r", "रविवार|इतवार|संडे", "ஞாயிறு|ஞாயிற்று")),
 ]
 SLOT_RULES = [
-    ("afternoon", _rule("afternoon|noon|dopahar|dopeher|dopehar|duphar|dupahar|lunch|madhiyam|mathiyam", "दोपहर", "மதிய|பிற்பகல்")),
     ("morning", _rule("morning|subah?|savere|sawere|before noon|kaalai|kaalaila", "सुबह|सवेरे", "காலை")),
+    ("afternoon", _rule("afternoon|noon|dopahar|dopeher|dopehar|duphar|dupahar|lunch|madhiyam|mathiyam", "दोपहर", "மதிய|பிற்பகல்")),
     ("evening", _rule("evening|eve|shaa?m|night|tonight|raat|after (?:work|office)|office ke baad|maalai|saayangalam|sayangalam", "शाम|रात", "மாலை|இரவு|சாயங்கால|சாயந்திர")),
     ("any", _rule("any ?time|kabhi bhi|kisi bhi (?:time|samay|waqt)|eppo venalum", "कभी भी|किसी भी समय", "எப்போது வேண்டுமானாலும்|எந்த நேரமும்")),
 ]
@@ -110,7 +112,7 @@ NOT_THEN = _rule(r"was|were|wasn'?t|weren'?t|missed|yesterday|didn'?t|tha|thi|wo
                  "था|थी|थे|नहीं|नही|मत|व्यस्त|बीता", "இல்லை|முடியாது|மாட்டேன்|வேண்டாம்|நேற்று")
 
 STOP = _rule(
-    r"unsubscribe|opt(?:ing)?[ -]?(?:me )?out|remove (?:my number|me)|"
+    r"unsubscribe|opt(?:ing)?[ -]?(?:me )?out|remove (?:my number|me)|take me off|"
     r"stop (?:all )?(?:sending|messag\w+|text\w*|contact\w*|msgs?|calling|bhej\w*|these messages|this chat)|"
     r"stop (?:karo|kar do|kijiye|pannunga)|"
     r"(?:don'?t|do not|never|no more|dont) (?:ever )?(?:send|message|text|contact|msg|messages|texts|whatsapp)(?: (?:me|us|again|anything|any).*)?|"
@@ -123,11 +125,11 @@ ABUSE = _rule(r"idiots?|stupid|useless|worst|go to hell|bloody|fools?|shut up|no
               "बेकार|पागल|बेवकूफ|गधे|गधा|कुत्ते|कमीने|हरामी|साले|परेशान मत|दिमाग मत|दिमाग खराब|घटिया|बकवास", "பயனற்ற|தொல்லை|முட்டாள்|லூசு|நாய|கேவல|மோசமான")
 DISCOUNT = _rule(r"discounts?|refunds?|cash ?back|coupons?|offers?|free|\d+ ?(?:%|percent)(?: off)?|money back|chh?oo?t|sasta|(?:price|rate|paisa|paise) kam|kam kar\w*|paise wapas|thallupadi",
                  "छूट|रिफंड|रिफ़ंड|डिस्काउंट|कैशबैक|सस्ता|पैसे वापस|दाम कम|कम करो", "தள்ளுபடி|ரீஃபண்ட்|ரீபண்ட்|டிஸ்கவுண்ட்|சலுகை|இலவச|பணத்தை திருப்பி")
-KEEP = re.compile(_clean(r"(?:don'?t|do not|dont|please don'?t|never) (?:cancel|return|send it back)\w*|cancel (?:mat|nahi|na) \w+|(?:wapas|return) mat \w+|(?:रद्द|कैंसल|कैंसिल|वापस) (?:मत|न|नहीं) \S+|ரத்து செய்யாதீர்கள்|ரத்து செய்ய வேண்டாம்|கேன்சல் (?:பண்ணாதீங்க|செய்யாதீர்கள்|வேண்டாம்)"))
+KEEP = re.compile(_clean(r"(?:don'?t|do not|dont|please don'?t|never) (?:cancel|return|send it back)\w*|cancel (?:mat|nahi|na) \w+|(?:wapas|return) mat \w+|(?:रद्द|कैंसल|कैंसिल|वापस) (?:मत|न|नहीं) [^\s]+|ரத்து செய்யாதீர்கள்|ரத்து செய்ய வேண்டாம்|கேன்சல் (?:பண்ணாதீங்க|செய்யாதீர்கள்|வேண்டாம்)"))
 REFUSE = _rule(r"never ordered|(?:didn'?t|did not|haven'?t|not) (?:order|ordered|place)\w*(?: this| it| any)?|(?:don'?t|dont|do not|no longer) (?:want|need)|not interested|cancel\w*|return (?:it|this|the|kar\w*)|send (?:it )?back|take (?:it )?back|not mine|order (?:hi )?(?:nahin?|nhi)|(?:nahin?|nhi) (?:chahiye|chaiye|chahie|mangwaya|mangaya|lena)|(?:wapa?s|vapa?s)|vendam|venaam",
-               "नहीं चाहिए|नही चाहिए|नहीं मंगवाया|नहीं मंगाया|नहीं लेना|(?:ऑर्डर|आर्डर) (?:ही )?नहीं|रद्द|कैंसल|कैंसिल|वापस", "ரத்து|கேன்சல்|வேண்டாம்|திருப்பி|ஆர்டர் செய்யவில்லை|ஆர்டர் பண்ணல|ஆர்டர் செய்யவே")
+               r"नहीं चाहिए|नही चाहिए|मेरा नहीं|लौटा[^\s]*|नहीं मंगवाया|नहीं मंगाया|नहीं लेना|(?:ऑर्डर|आर्डर) (?:ही )?नहीं|रद्द|कैंसल|कैंसिल|वापस", "ரத்து|கேன்சல்|வேண்டாம்|திருப்பி|திரும்ப எடு|என்னுடைய பார்சல் இல்லை|ஆர்டர் செய்யவில்லை|ஆர்டர் பண்ணல|ஆர்டர் செய்யவே")
 ONLINE = _rule(r"online|upi|g ?pay|google pay|phone ?pe|paytm|pay(?:ment)? link|link (?:bhej|send)\w*|prepaid|(?:debit|credit) card|card|net ?banking|qr",
-               "ऑनलाइन|यूपीआई|लिंक|गूगल पे|फोनपे|पेटीएम|कार्ड", "ஆன்லைன|யூபிஐ|யுபிஐ|லிங்க்|ஜிபே|கார்டு")
+               "ऑनलाइन|यूपीआई|लिंक|गूगल पे|फोनपे|पेटीएम|कार्ड", "ஆன்லைன|யூபிஐ|யுபிஐ|லிங்க்|ஜிபே|கூகுள் பே|போன்பே|கார்டு")
 HUMAN = _rule(r"human|agent|real person|a person|customer care|representative|manager|executive|help|call me|talk to (?:someone|somebody)|kisi se baat|insaan",
               "किसी से बात|इंसान|कस्टमर केयर|मैनेजर", "மனிதர|மேனேஜர்|யாரிடமாவது|பேச வேண்டும்")
 OFF_TOPIC = _rule(r"cricket|scores?|match|ipl|movies?|weather|recommend|suggest|jokes?|news|songs?|election|president|capital of|phone batao|mausam|gaana",
@@ -180,16 +182,26 @@ def _calendar_date(text):
     return None
 
 
+def _days_in(text):
+    """Every day named in the text, in the order of DAYS. A longer phrase hides the shorter one inside it."""
+    found = [d] if (d := _calendar_date(text)) else []
+    for name, rule in DAYS:
+        if rule.search(text):
+            found.append(name)
+            text = rule.sub(" ", text)
+    return found
+
+
 def find_time(text):
-    """Day and slot the customer wants. Parts about the past, or about not being free, are skipped."""
+    """Days and slot the customer wants. Parts about the past, or about not being free, are skipped."""
     text = GREETING.sub(" ", _clean(text))
-    day = slot = None
+    days, slot = [], None
     for part in re.split(_clean(r"[.,!?;।\n]+|\bbut\b|\blekin\b|\bmagar\b| लेकिन | मगर |ஆனால்|\binstead\b"), text):
         if not part or NOT_THEN.search(part):
             continue
-        day = _calendar_date(part) or next((n for n, r in DAYS if r.search(part)), None) or day
+        days += _days_in(part)
         slot = next((n for n, r in SLOT_RULES if r.search(part)), None) or _hour_slot(part) or slot
-    return day, slot
+    return days, slot
 
 
 def is_stop(text):
@@ -206,7 +218,8 @@ def is_plain_yes(text):
 
 def keywords(text):
     clean = GREETING.sub(" ", _clean(text))
-    day, slot = find_time(text)
+    days, slot = find_time(text)
+    day = days[-1] if days else None
     if is_stop(text):
         return {"intents": ["stop"], "day": None, "slot": None}
     intents = []
@@ -262,33 +275,33 @@ def detect_language(text):
 
 # ---------- AI ----------
 
-_ai_off_until = 0
+_resting = {}  # model -> time when we may use it again
 
 
 def ask_ai(safe_text, last_question):
-    """Return (facts, cost in rupees). facts is None when the AI is off or fails."""
-    global _ai_off_until
-    if not config.AI_API_KEY or time.monotonic() < _ai_off_until:
-        return None, 0
+    """Try each model in turn. Return (facts, cost in rupees); facts is None when all are off or fail."""
     user = json.dumps({"today": config.now_ist().strftime("%A %Y-%m-%d"),
                        "our_last_message_was_about": last_question, "message": safe_text}, ensure_ascii=False)
-    try:
-        r = http.post(f"{config.AI_BASE_URL}/chat/completions",
-                      headers={"Authorization": f"Bearer {config.AI_API_KEY}"},
-                      json={"model": config.AI_MODEL, "temperature": 0, "response_format": {"type": "json_object"},
-                            "messages": [{"role": "system", "content": PROMPT}, {"role": "user", "content": user}]})
-        r.raise_for_status()
-        reply = r.json()
-        usage = reply.get("usage", {})
-        tokens_in = usage.get("prompt_tokens", 0)
-        tokens_out = max(usage.get("total_tokens", 0) - tokens_in, usage.get("completion_tokens", 0))
-        cost = (tokens_in * config.AI_USD_IN + tokens_out * config.AI_USD_OUT) / 1e6 * config.USD_INR
-        return check(json.loads(reply["choices"][0]["message"]["content"])), cost
-    except (httpx.HTTPError, ValueError, KeyError, TypeError, IndexError) as e:
-        status = getattr(getattr(e, "response", None), "status_code", "")
-        log.warning("AI failed (%s %s), using keyword rules", type(e).__name__, status)
-        _ai_off_until = time.monotonic() + 20
-        return None, 0
+    for model in config.AI_MODELS if config.AI_API_KEY else []:
+        if time.monotonic() < _resting.get(model, 0):
+            continue
+        try:
+            r = http.post(f"{config.AI_BASE_URL}/chat/completions",
+                          headers={"Authorization": f"Bearer {config.AI_API_KEY}"},
+                          json={"model": model, "temperature": 0, "response_format": {"type": "json_object"},
+                                "messages": [{"role": "system", "content": PROMPT}, {"role": "user", "content": user}]})
+            r.raise_for_status()
+            reply = r.json()
+            usage = reply.get("usage", {})
+            tokens_in = usage.get("prompt_tokens", 0)
+            tokens_out = max(usage.get("total_tokens", 0) - tokens_in, usage.get("completion_tokens", 0))
+            cost = (tokens_in * config.AI_USD_IN + tokens_out * config.AI_USD_OUT) / 1e6 * config.USD_INR
+            return check(json.loads(reply["choices"][0]["message"]["content"])), cost
+        except (httpx.HTTPError, ValueError, KeyError, TypeError, IndexError, AttributeError) as e:
+            status = getattr(getattr(e, "response", None), "status_code", "")
+            log.warning("AI model %s failed (%s %s)", model, type(e).__name__, status)
+            _resting[model] = time.monotonic() + 15
+    return None, 0
 
 
 def check(raw):
@@ -311,4 +324,7 @@ def understand(text, safe_text, last_question, name="", use_ai=True):
     facts, cost = ask_ai(mask(safe_text, name), last_question)
     if facts is None:
         return {**keywords(safe_text), "language": language, "source": "rules", "cost": cost}
+    days, _ = find_time(safe_text)
+    if facts["day"] and len(set(days)) == 1:  # one clear day word: code is better at dates than the AI
+        facts["day"] = days[0]
     return {**facts, "language": language or facts["language"], "source": "ai", "cost": cost}

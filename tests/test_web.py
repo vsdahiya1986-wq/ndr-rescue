@@ -1,0 +1,123 @@
+"""Eval hooks, console login, takeover, and personal data in prompts and logs."""
+import io
+import json
+import logging
+
+import httpx
+import pytest
+from fastapi.testclient import TestClient
+
+from app import address, config, db, main, tms, understand
+
+
+@pytest.fixture
+def web(fake):
+    return TestClient(main.app)  # without "with", so the background threads do not start
+
+
+@pytest.fixture
+def ops(web):
+    assert web.post("/api/login", json={"password": "test-password"}).status_code == 200
+    return web
+
+
+def begin(web, fake, **more):
+    fake.add("AWB900", **more)
+    r = web.post("/api/eval/conversations", json={"awb": "AWB900", "tms_api_key": "their-key"}).json()
+    return r["conversation_id"], r["messages"]
+
+
+def test_eval_hooks(web, fake):
+    cid, messages = begin(web, fake)
+    assert "Kurta" in messages[0]["text"]
+    url = f"/api/eval/conversations/{cid}/messages"
+    web.post(url, json={"text": "tomorrow evening"})
+    assert "Done" in web.post(url, json={"text": "yes"}).json()["messages"][0]["text"]
+    assert fake.writes("AWB900") == ["reattempt"]
+    assert "their-key" not in db.one("SELECT string_agg(secret, ' ') AS s FROM accounts")["s"]  # keys are encrypted
+
+
+def test_eval_hooks_can_be_switched_off(web, fake, monkeypatch):
+    monkeypatch.setattr(config, "EVAL_HOOKS", False)
+    assert web.post("/api/eval/conversations", json={"awb": "AWB900", "tms_api_key": "their-key"}).status_code == 404
+
+
+def test_console_needs_login(web):
+    for path in ("/api/ops/conversations", "/api/ops/metrics"):
+        assert web.get(path).status_code == 401
+    assert web.post("/api/login", json={"password": "wrong"}).status_code == 401
+    web.cookies.set("session", "9999999999.fake")
+    assert web.get("/api/ops/metrics").status_code == 401
+
+
+def test_takeover_silences_the_bot(ops, fake):
+    cid, _ = begin(ops, fake)
+    url = f"/api/ops/conversations/{cid}"
+    assert ops.post(url + "/messages", json={"text": "hi"}).status_code == 409  # take over first
+    ops.post(url + "/takeover", json={"on": True})
+    assert ops.post(url + "/messages", json={"text": "Hi, Ritu here"}).status_code == 200
+    said = ops.post(f"/api/eval/conversations/{cid}/messages", json={"text": "tomorrow evening"}).json()
+    assert said == {"messages": []}
+    ops.post(url + "/takeover", json={"on": False})
+    assert ops.post(f"/api/eval/conversations/{cid}/messages", json={"text": "tomorrow evening"}).json()["messages"]
+
+
+def test_console_cannot_message_after_stop(ops, fake):
+    cid, _ = begin(ops, fake)
+    ops.post(f"/api/eval/conversations/{cid}/messages", json={"text": "STOP"})
+    ops.post(f"/api/ops/conversations/{cid}/takeover", json={"on": True})
+    r = ops.post(f"/api/ops/conversations/{cid}/messages", json={"text": "please reconsider"})
+    assert r.status_code == 409 and "STOP" in r.json()["detail"]
+
+
+def test_metrics_and_filters(ops, fake):
+    cid, _ = begin(ops, fake)
+    for text in ("tomorrow evening", "yes"):
+        ops.post(f"/api/eval/conversations/{cid}/messages", json={"text": text})
+    m = ops.get("/api/ops/metrics").json()
+    assert (m["contacted"], m["resolved"], m["rescued"], m["rescued_pct"]) == (1, 1, 1, 100)
+    assert m["cost_per_rescue"] == pytest.approx(3 * 0.115)
+    for query, count in (("status=resolved", 1), ("status=replied", 1), ("status=active", 0), ("q=awb9", 1), ("brand=boAt", 0),
+                         ("status=resolved&reason=CUSTOMER_NOT_REACHABLE&brand=Plum", 1)):
+        assert ops.get("/api/ops/conversations?" + query).json()["total"] == count, query
+    kinds = [e["kind"] for e in ops.get(f"/api/ops/conversations/{cid}").json()["events"]]
+    assert kinds == ["ndr_received", "contacted", "understood", "asked_to_confirm", "understood", "confirmed",
+                     "write_saved", "tms_done", "resolved"]
+
+
+def test_webhook_starts_a_chat(web, fake):
+    fake.add("AWB901")
+    assert web.post("/webhooks/tms", json={"event": "ndr.created", "data": {"awb": "AWB901"}}).status_code == 200
+    assert db.one("SELECT source FROM conversations WHERE awb='AWB901'")["source"] == "webhook"
+    assert web.post("/webhooks/tms", json={"awb": "../secrets"}).status_code == 422
+
+
+PRIVATE = ["Asha", "9812345678", "98123", "Flat 302", "Shanti", "SBI ATM", "560038", "Gandhi", "asha@mail.com"]
+
+
+@pytest.mark.parametrize("text", [
+    "This is Asha, 9812345678. Address is wrong: Flat 302, Shanti Apartments, near SBI ATM, pincode 560038. Come tomorrow evening",
+    "asha here, +91 98123 45678, mail asha@mail.com, I live in Gandhi Nagar, come tomorrow evening"])
+def test_no_personal_data_in_ai_prompt_or_logs(web, fake, monkeypatch, text):
+    prompts, logs = [], io.StringIO()
+
+    def ai(request):
+        prompts.append(request.content.decode())
+        return httpx.Response(200, json={"choices": [{"message": {"content": json.dumps(
+            {"language": "en", "intents": ["reschedule"], "day": "tomorrow", "slot": "evening"})}}]})
+    monkeypatch.setattr(understand, "http", httpx.Client(transport=httpx.MockTransport(ai)))
+    monkeypatch.setattr(config, "AI_API_KEY", "x")
+    monkeypatch.setattr(config, "AI_BASE_URL", "http://ai.test")
+    handler = logging.StreamHandler(logs)
+    handler.addFilter(main.HidePersonalData())
+    logging.getLogger().addHandler(handler)
+    cid, _ = begin(web, fake, name="Asha Rao")
+    fake.faults = ["500"]
+    web.post(f"/api/eval/conversations/{cid}/messages", json={"text": text})
+    logging.getLogger("x").warning("safety net: 9812345678 and 560038")
+    logging.getLogger().removeHandler(handler)
+    assert prompts and logs.getvalue()
+    message = json.loads(json.loads(prompts[0])["messages"][1]["content"])["message"]
+    for secret in PRIVATE:
+        assert secret.lower() not in message.lower(), message
+        assert secret.lower() not in logs.getvalue().lower()

@@ -33,7 +33,7 @@ EVAL_HOOKS = env("EVAL_HOOKS", "0") == "1"
 
 AI_BASE_URL = env("AI_BASE_URL", "").rstrip("/")
 AI_API_KEY = env("AI_API_KEY", "")
-AI_MODEL = env("AI_MODEL", "gemini-3.5-flash-lite")
+AI_MODELS = env("AI_MODELS", "gemini-3.5-flash-lite,gemini-3.1-flash-lite").split(",")  # tried in this order
 AI_TIMEOUT = float(env("AI_TIMEOUT", "6"))
 AI_USD_IN = float(env("AI_USD_PER_M_INPUT", "0.30"))
 AI_USD_OUT = float(env("AI_USD_PER_M_OUTPUT", "2.50"))
