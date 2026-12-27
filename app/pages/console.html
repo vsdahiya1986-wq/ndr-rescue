@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>NDR Rescue console</title>
+<style>
+:root{--line:#d8dee3;--ink:#17242c;--soft:#5a6a74;--brand:#0b5d4e;--bg:#f3f5f4}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;font:14px/1.45 system-ui,"Noto Sans Devanagari","Noto Sans Tamil",sans-serif;color:var(--ink);background:var(--bg)}
+button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer;border:1px solid var(--line);background:#fff;border-radius:6px;padding:6px 12px}
+button.main{background:var(--brand);border-color:var(--brand);color:#fff}button:disabled{opacity:.5;cursor:default}
+select,input,textarea{border:1px solid #b9c3ca;border-radius:6px;padding:6px 8px;background:#fff}:focus-visible{outline:3px solid #1f7aec;outline-offset:1px}
+#login{max-width:320px;margin:18vh auto;background:#fff;padding:24px;border:1px solid var(--line);border-radius:10px;display:grid;gap:12px}
+h1{font-size:18px;margin:0}header{display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:12px 16px;background:#fff;border-bottom:1px solid var(--line)}header .gap{flex:1}
+#metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:1px;background:var(--line);border-bottom:1px solid var(--line)}
+#metrics div{background:#fff;padding:10px 16px}#metrics b{display:block;font-size:20px;font-variant-numeric:tabular-nums}#metrics span{color:var(--soft);font-size:12px}
+#filters{display:flex;gap:8px;flex-wrap:wrap;padding:10px 16px}
+#split{display:grid;grid-template-columns:minmax(300px,380px) minmax(0,1fr);gap:12px;padding:0 16px 16px;align-items:start}
+#list,#detail{background:#fff;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.row{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:9px 12px}.row:hover,.row.on{background:#eaf3f0}
+.row p{margin:2px 0 0;color:var(--soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tag{font-size:12px;border-radius:4px;padding:1px 6px;background:#e6eaed}.tag.needs_human{background:#ffe1c7}.tag.resolved{background:#cdeedd}.tag.opted_out,.tag.closed{background:#f3d3d3}.tag.saving{background:#fff0b3}
+.pager{display:flex;justify-content:space-between;align-items:center;padding:8px 12px}
+#detail{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}#detail>section{padding:12px 14px;min-width:0}#detail>section+section{border-left:1px solid var(--line)}
+#detail .top{grid-column:1/-1;border-bottom:1px solid var(--line);display:flex;gap:10px;flex-wrap:wrap;align-items:center}#detail .top+section{border-left:0}
+h2{font-size:14px;margin:0 0 8px}#chat{max-height:52vh;overflow-y:auto;display:flex;flex-direction:column;gap:6px;background:#efeae2;padding:10px;border-radius:6px}
+.m{max-width:88%;background:#fff;border-radius:7px;padding:6px 9px;white-space:pre-wrap;overflow-wrap:anywhere}.m.bot,.m.ops{align-self:flex-end;background:#d9fdd3}.m.ops{background:#cfe5ff}.m small{display:block;color:var(--soft);font-size:11px}
+#send{display:flex;gap:8px;margin-top:8px}#send textarea{flex:1;min-width:0;resize:vertical}
+ol{list-style:none;margin:0;padding:0;max-height:62vh;overflow-y:auto}ol li{padding:7px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}ol .why{color:var(--soft)}ol time{float:right;color:var(--soft);font-size:12px}
+#note{padding:0 16px;color:#9c2b16;min-height:20px}.empty{padding:28px;color:var(--soft)}
+@media(max-width:900px){#split,#detail{grid-template-columns:minmax(0,1fr)}#detail>section+section{border-left:0;border-top:1px solid var(--line)}}
+</style>
+</head>
+<body>
+<form id="login" hidden><h1>NDR Rescue console</h1><label for="pw">Password</label><input id="pw" type="password" autocomplete="current-password" required><button class="main">Log in</button><div id="loginNote" role="alert"></div></form>
+<div id="app" hidden>
+<header><h1>NDR Rescue console</h1><span class="gap"></span>
+<select id="newReason" aria-label="Reason for test NDR"><option>CUSTOMER_NOT_REACHABLE<option>ADDRESS_ISSUE<option>FUTURE_DELIVERY_REQUESTED<option>COD_NOT_READY<option>CUSTOMER_REFUSED</select>
+<select id="newLang" aria-label="Language for test NDR"><option value="">no language</option><option>en<option>hinglish<option>hi<option>ta</select>
+<button id="new">New test NDR</button><button id="out">Log out</button></header>
+<div id="metrics"></div>
+<div id="filters">
+<select id="status" aria-label="Status"><option value="">All statuses</option><option value="replied">Customer replied</option><option>active<option value="needs_human">needs a person</option><option>resolved<option value="saving">waiting for TMS</option><option>closed<option value="opted_out">opted out</option></select>
+<select id="reason" aria-label="Reason"><option value="">All reasons</option><option>CUSTOMER_NOT_REACHABLE<option>ADDRESS_ISSUE<option>FUTURE_DELIVERY_REQUESTED<option>COD_NOT_READY<option>CUSTOMER_REFUSED</select>
+<select id="brand" aria-label="Brand"><option value="">All brands</option><option>Bewakoof<option>boAt<option>Bombay Shaving Co<option>Lenskart Lite<option>Mamaearth<option>Plum<option>Snitch<option>Sugar Cosmetics<option>The Souled Store<option>Wakefit</select>
+<select id="source" aria-label="Source"><option value="">All sources</option><option value="poll">TMS poll</option><option value="webhook">TMS webhook</option><option value="test">Test NDRs</option><option value="eval">Eval hooks</option></select>
+<input id="q" type="search" placeholder="AWB" aria-label="Search AWB"></div>
+<div id="note" role="alert"></div>
+<div id="split"><div id="list"></div><div id="detail"><div class="empty">Choose a chat.</div></div></div>
+</div>
+<script>
+const $ = id => document.getElementById(id);
+let open = null, page = 1, seen = "", timer;
+function el(tag, cls, text, ...kids) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; e.append(...kids); return e; }
+const time = t => t ? new Date(t).toLocaleString("en-IN", {day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Kolkata"}) : "";
+const words = s => (s || "").replaceAll("_", " ").toLowerCase();
+async function api(path, body) {
+  const r = await fetch(path, body === undefined ? {} : {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)});
+  if (r.status === 401 && path !== "/api/login") { show(false); throw new Error("Please log in"); }
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(typeof data.detail === "string" ? data.detail : "Something went wrong (" + r.status + ")");
+  return data;
+}
+function show(on) { $("login").hidden = on; $("app").hidden = !on; clearInterval(timer); if (on) { timer = setInterval(refresh, 5000); refresh(); } }
+const guard = fn => async (...a) => { try { $("note").textContent = ""; await fn(...a); } catch (e) { $("note").textContent = e.message; } };
+$("login").onsubmit = async e => { e.preventDefault(); try { await api("/api/login", {password: $("pw").value}); $("pw").value = ""; $("loginNote").textContent = ""; show(true); } catch (x) { $("loginNote").textContent = x.message; } };
+$("out").onclick = async () => { await api("/api/logout", {}); show(false); };
+$("new").onclick = guard(async () => { const r = await api("/api/ops/test-ndr", {reason_code: $("newReason").value, language: $("newLang").value || null}); open = r.id; seen = ""; await refresh(); });
+for (const id of ["status", "reason", "brand", "source", "q"]) $(id).oninput = () => { page = 1; refresh(); };
+async function metrics() {
+  const m = await api("/api/ops/metrics?source=" + $("source").value), n = (x, d = 0) => x == null ? "–" : Number(x).toLocaleString("en-IN", {maximumFractionDigits: d});
+  const tiles = [["Contacted", n(m.contacted) + " / " + n(m.total)], ["Replied", n(m.replied)], ["Resolved", n(m.resolved)],
+    ["Rescued, of those who replied", m.rescued_pct == null ? "–" : n(m.rescued) + " (" + n(m.rescued_pct) + "%)"], ["Returned (RTO)", n(m.returned)],
+    ["Median time to resolve", m.median_minutes == null ? "–" : n(m.median_minutes, 1) + " min"], ["Needs a person", n(m.needs_human)],
+    ["Waiting for TMS", n(m.pending_writes)], ["Cost per rescue, all messages", m.cost_per_rescue == null ? "–" : "₹" + n(m.cost_per_rescue, 2)]];
+  $("metrics").replaceChildren(...tiles.map(([k, v]) => el("div", "", null, el("b", "", v), el("span", "", k))));
+}
+async function list() {
+  const p = new URLSearchParams({status: $("status").value, reason: $("reason").value, brand: $("brand").value, source: $("source").value, q: $("q").value, page});
+  const d = await api("/api/ops/conversations?" + p);
+  const rows = d.items.map(c => { const b = el("button", "row" + (c.id === open ? " on" : ""), null, el("b", "", c.name || c.awb), " ", el("span", "tag " + c.status, c.human ? "with a person" : words(c.status)), el("p", "", `${c.awb} · ${c.brand} · ${words(c.reason)}`), el("p", "", c.last_text || "No message sent")); b.onclick = guard(async () => { open = c.id; seen = ""; await refresh(); }); return b; });
+  const back = el("button", "", "Newer"), next = el("button", "", "Older"); back.disabled = page < 2; next.disabled = page * 50 >= d.total;
+  back.onclick = () => { page--; refresh(); }; next.onclick = () => { page++; refresh(); };
+  $("list").replaceChildren(...(rows.length ? rows : [el("div", "empty", "No chats match these filters.")]), el("div", "pager", null, back, el("span", "", d.total + " chats"), next));
+}
+async function detail() {
+  if (!open) return;
+  const c = await api("/api/ops/conversations/" + open), now = JSON.stringify(c); if (now === seen) return;
+  const typed = $("reply")?.value || ""; seen = now;
+  const top = el("section", "top", null, el("b", "", c.name || ""), el("span", "tag " + c.status, words(c.status)), el("span", "", `${c.awb} · ${c.brand} · ₹${c.amount} · ${words(c.reason)} · ${c.remark} · phone ${c.phone} · language ${c.lang}`));
+  const take = el("button", c.human ? "" : "main", c.human ? "Give back to bot" : "Take over"); take.onclick = guard(async () => { await api(`/api/ops/conversations/${c.id}/takeover`, {on: !c.human}); await refresh(); });
+  const link = el("a", "", "Open customer chat"); link.href = "/c/" + c.id; link.target = "_blank"; link.rel = "noopener"; top.append(take, link);
+  const chat = el("div", "", null, ...c.messages.map(m => el("div", "m " + m.sender, m.text, el("small", "", `${m.sender} · ${time(m.at)}`)))); chat.id = "chat";
+  const box = el("textarea"); box.id = "reply"; box.rows = 2; box.value = typed; box.maxLength = 2000; box.setAttribute("aria-label", "Reply"); box.disabled = !c.human || c.opted_out;
+  box.placeholder = c.opted_out ? "This customer said STOP. No messages allowed." : c.human ? "Write to the customer" : "Take over to write";
+  const send = el("button", "main", "Send"); send.disabled = box.disabled; const form = el("form", "", null, box, send); form.id = "send";
+  form.onsubmit = guard(async e => { e.preventDefault(); if (!box.value.trim()) return; await api(`/api/ops/conversations/${c.id}/messages`, {text: box.value}); box.value = ""; await refresh(); });
+  const steps = [...c.events].reverse().map(e => el("li", "", null, el("time", "", time(e.at)), el("b", "", words(e.kind)), " " + e.detail, el("div", "why", e.why ? "Why? " + e.why : "")));
+  const writes = c.writes.map(w => el("li", "", null, el("b", "", w.action), ` ${w.status}, tries ${w.tries}${w.error ? ", " + w.error : ""}`, el("div", "why", "Key " + w.idempotency_key)));
+  $("detail").replaceChildren(top, el("section", "", null, el("h2", "", "Chat"), chat, form), el("section", "", null, el("h2", "", "TMS writes"), writes.length ? el("ol", "", null, ...writes) : el("p", "", "None yet"), el("h2", "", "Timeline, newest first"), el("ol", "", null, ...steps)));
+  chat.scrollTop = chat.scrollHeight; if (typed) box.focus();
+}
+const refresh = guard(async () => { await Promise.all([metrics(), list(), detail()]); });
+api("/api/ops/metrics").then(() => show(true), () => show(false));
+</script></body></html>
