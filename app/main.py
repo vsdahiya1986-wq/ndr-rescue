@@ -12,7 +12,7 @@ from fastapi.responses import FileResponse, RedirectResponse
 from pydantic import BaseModel, Field
 
 from . import agent, config, db, worker, writes
-from .tms import Tms, TmsDown, TmsRejected
+from .tms import Tms, TmsDown, TmsRejected, new_sandbox_key
 
 PAGES = config.ROOT / "app" / "pages"
 
@@ -36,6 +36,7 @@ async def lifespan(app):
     if not (config.SECRET_KEY and config.ADMIN_PASSWORD):
         raise RuntimeError("Set SECRET_KEY and ADMIN_PASSWORD")
     db.connect()
+    config.TMS_API_KEY = config.TMS_API_KEY or db.own_tms_key(new_sandbox_key)
     worker.start()
     yield
 

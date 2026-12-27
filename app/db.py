@@ -109,3 +109,10 @@ def account_for(api_key):
 def api_key_of(account_id):
     secret = one("SELECT secret FROM accounts WHERE id = %s", account_id)["secret"]
     return _fernet().decrypt(secret.encode()).decode()
+
+
+def own_tms_key(create):
+    """Our own TMS key: made once with create(), then kept encrypted under the id 'own'."""
+    if not one("SELECT 1 AS x FROM accounts WHERE id='own'"):
+        run("INSERT INTO accounts VALUES ('own', %s) ON CONFLICT DO NOTHING", _fernet().encrypt(create().encode()).decode())
+    return api_key_of("own")

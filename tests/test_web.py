@@ -121,3 +121,9 @@ def test_no_personal_data_in_ai_prompt_or_logs(web, fake, monkeypatch, text):
     for secret in PRIVATE:
         assert secret.lower() not in message.lower(), message
         assert secret.lower() not in logs.getvalue().lower()
+
+
+def test_own_tms_key_is_made_only_once(fake):
+    made = []
+    create = lambda: made.append(1) or f"key-{len(made)}"
+    assert db.own_tms_key(create) == db.own_tms_key(create) == "key-1"

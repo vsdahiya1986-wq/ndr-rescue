@@ -109,3 +109,7 @@ class Tms:
 
     def write(self, awb, action, body, idempotency_key):
         return self.call("POST", f"/v1/shipments/{awb}/{action}", body, idempotency_key, tries=2)
+
+
+def new_sandbox_key():
+    return Tms("sign-up").call("POST", "/v1/sandbox/tenants", {"name": "ndr-rescue"})["api_key"]
