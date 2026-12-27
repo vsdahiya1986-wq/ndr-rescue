@@ -1,5 +1,7 @@
 # NDR Rescue
 
+**Live:** https://dellivery-ndr-desk.onrender.com (free server: after 15 quiet minutes the first call can take about a minute)
+
 Chats with customers after a failed COD delivery, in English, Hinglish, Hindi and Tamil. It fixes the problem and writes the result to the TMS, once.
 
 ```
@@ -27,7 +29,7 @@ python evals/live_check.py https://your-app    28 full chats through the eval ho
 ```
 
 ## Deploy
-`render.yaml` creates the web service and Postgres on Render. Type the secret values in Render's settings page. Use one worker process only.
+`render.yaml` creates the web service and Postgres on Render. No secret has to be typed: Render makes the console password (see Environment there) and the app makes its own TMS sandbox key. Add `AI_API_KEY` in Environment to switch the AI on; without it the keyword rules answer. Use one worker process only. After a push, press Manual Deploy.
 
 ## Eval hooks (on when EVAL_HOOKS=1)
 - `POST /api/eval/conversations` `{"awb","tms_api_key"}`
